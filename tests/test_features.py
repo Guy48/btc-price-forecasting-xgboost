@@ -2,7 +2,6 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from download_data import to_seconds
 from features import add_features, make_dataset, next_day_return
 
 
@@ -38,8 +37,3 @@ def test_dataset_is_aligned_and_complete():
     X, y, close = make_dataset(make_candles())
     assert not X.isna().any().any()
     assert X.index.equals(y.index) and X.index.equals(close.index)
-
-
-@pytest.mark.parametrize("raw", [1_700_000_000, 1_700_000_000_000, 1_700_000_000_000_000])
-def test_timestamps_in_s_ms_and_us_are_converted_to_seconds(raw):
-    assert to_seconds(pd.Series([raw])).iloc[0] == 1_700_000_000

@@ -1,5 +1,8 @@
-,Total return (%),Trades,Win rate (%),Days in market (%)
-Buy and hold,12.12,1.0,,100.0
-XGBoost,0.0,0.0,,0.0
-RandomForest,13.85,44.0,15.91,13.58
-LSTM,-12.91,51.0,7.84,13.94
+,Total return (%),Trades,Win rate (%),Stop distance,Days in market (%),Shuffle test p
+Buy and hold,12.12,1,,-,100.00,
+"XGBoost, original stop",0.00,0,,50% of expected rise,0.00,1.00
+"XGBoost, volatility stop",0.00,0,,1.5 x ATR,0.00,1.00
+"RandomForest, original stop",-1.63,44,9.09,50% of expected rise,15.05,0.18
+"RandomForest, volatility stop",19.70,30,43.33,3 x ATR,21.10,0.06
+"LSTM, original stop",-16.85,38,5.26,50% of expected rise,10.46,0.78
+"LSTM, volatility stop",20.22,19,52.63,1 x ATR,16.88,0.07

@@ -50,8 +50,9 @@ PRESETS = {
 def load_data(file: str, start: str | None, end: str | None) -> pd.DataFrame:
     path = DATA_DIR / file
     if not path.exists():
-        raise SystemExit(f"{path} not found. Download it first, e.g.:\n"
-                         "  python src/download_data.py --start 2017-08-17 --end 2026-02-12 --interval 1m")
+        dates = "--start 2017-08-17 --end 2026-02-12 --interval 1m" if "_1m" in file else \
+                "--start 2018-04-01 --end 2026-04-01 --interval 1d"
+        raise SystemExit(f"{path} not found. Download it first:\n  python src/download_data.py {dates}")
     df = pd.read_csv(path, usecols=["open_time", "close", "volume", "num_trades"],
                      dtype={"volume": "float32", "num_trades": "float32"})
     df.index = pd.to_datetime(df.pop("open_time"), unit="s")

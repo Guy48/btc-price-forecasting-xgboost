@@ -1,6 +1,6 @@
-,MAE ($),RMSE ($),MAPE (%),MAE vs naive (%),Direction accuracy (%)
-Naive (tomorrow = today),1554.302,2158.946,1.694,0.0,
-XGBoost,1555.773,2162.114,1.696,0.095,51.376
-RandomForest,1603.346,2209.753,1.745,3.155,52.477
-LSTM,1610.958,2220.976,1.757,3.645,54.862
-Always up,,,,,49.725
+,MAE ($),RMSE ($),MAPE (%),MAE vs naive (%),p-value (MAE vs naive),Direction accuracy (%),p-value (direction)
+Naive (tomorrow = today),1554.3017,2158.9464,1.6937,0.0,,,
+XGBoost,1555.6837,2161.349,1.6946,0.0889,0.7822,49.9083,0.5341
+RandomForest,1629.3365,2228.3319,1.7716,4.8276,0.0016,50.2752,0.4659
+LSTM,1613.2479,2221.1807,1.7585,3.7925,0.0114,51.1927,0.3036
+Always up,,,,,,49.7248,0.568

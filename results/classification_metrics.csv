@@ -1,5 +1,6 @@
 ,value
-XGBoost accuracy (%),50.28
-Always 'up' accuracy (%),49.72
-Confident days,191.0
-Accuracy on confident days (%),51.31
+XGBoost accuracy (%),49.725
+p-value vs coin flip,0.568
+Always 'up' accuracy (%),49.725
+Confident days,333.0
+Accuracy on confident days (%),50.45

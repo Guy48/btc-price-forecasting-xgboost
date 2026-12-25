@@ -2,9 +2,13 @@
 Download historical candles (klines) from Binance's free public data site
 (https://data.binance.vision) and save them as one CSV file.
 
-Binance publishes one zip file per symbol, interval and day. This script
-downloads every day in the requested range, reads the CSV inside each zip in
-memory, converts the timestamps to seconds and joins everything together.
+Binance publishes one zip file per symbol, interval and day, and one per
+month. This script uses a monthly file for every month fully inside the
+requested range and daily files for the partial months at the edges (about
+100 downloads instead of 3,000 for 8 years). If a monthly file is not
+published yet (e.g. the current month), it falls back to the daily files.
+Each CSV is read in memory, timestamps are converted to seconds and
+everything is joined together.
 
 Example:
     python src/download_data.py --start 2018-04-01 --end 2026-04-01 --interval 1d
@@ -22,7 +26,7 @@ from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
-BASE_URL = "https://data.binance.vision/data/spot/daily/klines"
+BASE_URL = "https://data.binance.vision/data/spot"
 
 # Binance kline CSVs have no header row; these are the column names.
 COLUMNS = ["open_time", "open", "high", "low", "close", "volume",
@@ -48,13 +52,37 @@ def daterange(start: str, end: str) -> list[str]:
     return [(first + timedelta(days=i)).isoformat() for i in range((last - first).days + 1)]
 
 
-def build_url(symbol: str, interval: str, day: str) -> str:
-    return f"{BASE_URL}/{symbol}/{interval}/{symbol}-{interval}-{day}.zip"
+def month_days(month: str) -> list[str]:
+    """All dates of a 'YYYY-MM' month."""
+    first = date.fromisoformat(f"{month}-01")
+    next_month = (first + timedelta(days=32)).replace(day=1)
+    return daterange(first.isoformat(), (next_month - timedelta(days=1)).isoformat())
 
 
-def download_day(session: requests.Session, symbol: str, interval: str, day: str) -> pd.DataFrame:
-    """Download one day's zip file and return the CSV inside it as a DataFrame."""
-    response = session.get(build_url(symbol, interval, day), timeout=30)
+def plan_downloads(start: str, end: str) -> list[tuple[str, str]]:
+    """Files to fetch for [start, end] as (frequency, period) pairs, e.g. ("monthly", "2024-02")
+    for complete months and ("daily", "2024-03-01") for days of partial months."""
+    first, last = date.fromisoformat(start), date.fromisoformat(end)
+    plan = []
+    month = first.replace(day=1)
+    while month <= last:
+        days = month_days(month.strftime("%Y-%m"))
+        if first.isoformat() <= days[0] and days[-1] <= last.isoformat():
+            plan.append(("monthly", month.strftime("%Y-%m")))
+        else:
+            plan += [("daily", day) for day in days if start <= day <= end]
+        month = (month + timedelta(days=32)).replace(day=1)
+    return plan
+
+
+def build_url(symbol: str, interval: str, period: str, frequency: str = "daily") -> str:
+    return f"{BASE_URL}/{frequency}/klines/{symbol}/{interval}/{symbol}-{interval}-{period}.zip"
+
+
+def download_file(session: requests.Session, symbol: str, interval: str, period: str,
+                  frequency: str = "daily") -> pd.DataFrame:
+    """Download one zip file (a day or a month) and return the CSV inside it as a DataFrame."""
+    response = session.get(build_url(symbol, interval, period, frequency), timeout=60)
     response.raise_for_status()
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
         csv_name = next(name for name in archive.namelist() if name.endswith(".csv"))
@@ -86,15 +114,24 @@ def clean(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def download(start: str, end: str, symbol: str = "BTCUSDT", interval: str = "1d") -> pd.DataFrame:
-    """Download all days from start to end (inclusive) and return one clean DataFrame."""
+    """Download all candles from start to end (inclusive) and return one clean DataFrame."""
     session = get_requests_session()
     frames = []
-    for day in daterange(start, end):
+    for frequency, period in plan_downloads(start, end):
         try:
-            frames.append(download_day(session, symbol, interval, day))
-            print("Downloaded", day)
-        except Exception as error:  # missing day on the server, network problem, ...
-            print(f"Skipped {day}: {error}")
+            frames.append(download_file(session, symbol, interval, period, frequency))
+            print("Downloaded", period)
+        except Exception as error:  # file not published (yet), network problem, ...
+            if frequency == "daily":
+                print(f"Skipped {period}: {error}")
+                continue
+            print(f"No monthly file for {period}, trying its daily files")
+            for day in month_days(period):
+                try:
+                    frames.append(download_file(session, symbol, interval, day))
+                    print("Downloaded", day)
+                except Exception as day_error:
+                    print(f"Skipped {day}: {day_error}")
     if not frames:
         raise RuntimeError("No data was downloaded for the requested range.")
     return clean(pd.concat(frames, ignore_index=True))

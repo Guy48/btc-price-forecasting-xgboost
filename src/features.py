@@ -45,10 +45,10 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     features["macd_signal"] = signal
     features["macd_hist"] = macd - signal
 
-    # RSI (14 days)
+    # RSI (14 days) with Wilder's smoothing, as used by most charting tools
     delta = close.diff()
-    gain = delta.clip(lower=0).rolling(14).mean()
-    loss = (-delta).clip(lower=0).rolling(14).mean()
+    gain = delta.clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
+    loss = (-delta).clip(lower=0).ewm(alpha=1 / 14, adjust=False).mean()
     features["rsi"] = 100 - 100 / (1 + gain / loss)
 
     # Stochastic oscillator (14, 3)
@@ -61,10 +61,10 @@ def add_features(df: pd.DataFrame) -> pd.DataFrame:
     features["bb_position"] = (close - ma_20) / (2 * std_20)
     features["bb_width"] = 4 * std_20 / ma_20
 
-    # Volatility: average true range as a fraction of the price
+    # Volatility: average true range (14 days, Wilder's smoothing) as a fraction of the price
     prev_close = close.shift(1)
     true_range = pd.concat([high - low, (high - prev_close).abs(), (low - prev_close).abs()], axis=1).max(axis=1)
-    features["atr"] = true_range.rolling(14).mean() / close
+    features["atr"] = true_range.ewm(alpha=1 / 14, adjust=False).mean() / close
 
     # Commodity Channel Index (20)
     typical_price = (high + low + close) / 3
