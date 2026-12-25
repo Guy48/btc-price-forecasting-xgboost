@@ -1,0 +1,10 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Data: only the small daily file is part of the repository.
+# Download other data with src/download_data.py (see README).
+data/*
+!data/BTCUSDT_1d.csv

@@ -1,0 +1,5 @@
+,Total return (%),Trades,Win rate (%),Days in market (%)
+Buy and hold,12.12,1.0,,100.0
+XGBoost,0.0,0.0,,0.0
+RandomForest,13.85,44.0,15.91,13.58
+LSTM,-12.91,51.0,7.84,13.94
